@@ -14,6 +14,8 @@ import site from '../data/site.json';
 import paginasNuevas from '../data/paginas-nuevas.json';
 import principales from '../data/principales.json';
 import cambiosData from '../data/fallos-original.json';
+import datosExcavacion from '../data/excavaciones-ciudades.json';
+import { paginasCubas } from '../lib/cubas.mjs';
 
 export function getStaticPaths() {
   return Object.entries(paginasNuevas as Record<string, any>)
@@ -42,6 +44,10 @@ const lugares = adaptada ? bloquesInicio.slice(87, 92).flatMap((b) => [...b.html
   texto: `Contenedores de tierra ${m[2].trim()}`,
   ruta: `/${new URL(m[1]).pathname.replace(/^\/|\/$/g, '').toLowerCase()}/`,
 })) : [];
+// /alquiler-de-cubas/ enlaza, al final y en columnas, a las páginas de cubas por ciudad (Yama, 2026-12-01).
+const listaCubas = clave === 'alquiler-de-cubas'
+  ? paginasCubas(datosExcavacion, ciudades).sort((a: any, b: any) => a.nombre.localeCompare(b.nombre, 'es')).map((c: any) => ({ texto: `Cubas en ${c.nombre}`, ruta: c.ruta }))
+  : [];
 const faq = [
   ...p.secciones.flatMap((s: any) => s.faq || []),
   ...(faqBloque ? faqBloque.items.map((it: any) => ({ pregunta: it.q, respuesta: bloques[it.t].text })) : []),
@@ -54,4 +60,5 @@ const datos = faq.length ? [{ '@type': 'FAQPage', mainEntity: faq.map((f: any) =
   <Anadido datos={p} />
   {adaptada && <Contenido bloques={bloques} filas={filas} omitir={omitir} preguntas={adaptada.preguntas} tituloFaq={adaptada.tituloFaq} faqExtra={adaptada.faqExtra} />}
   {adaptada && <ListaExcavaciones titulo={adaptada.tituloLugares} enlaces={lugares} columnas={3} />}
+  {listaCubas.length > 0 && <ListaExcavaciones titulo="Alquiler de cubas por lugares" enlaces={listaCubas} columnas={4} />}
 </Base>

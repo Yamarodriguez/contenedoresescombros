@@ -3,7 +3,7 @@
 // Textos generales: los de /alquiler-de-cubas/ (src/data/paginas-nuevas.json), sin precios ni
 // medidas inventadas. Lo local: nombre, ayuntamiento y situación de la ciudad.
 
-import { paginasExcavacion } from './excavaciones.mjs';
+import { paginasExcavacion, rutaExcavacion } from './excavaciones.mjs';
 
 const MAX_TITULO = 60, MAX_DESC = 160;
 
@@ -15,8 +15,26 @@ const primero = (opciones, max) => opciones.find((t) => t.length <= max) || opci
 
 /** Lista de páginas de alquiler de cubas por ciudad, lista para pintar. */
 export function paginasCubas(datos, ciudades) {
-  return paginasExcavacion(datos, ciudades).map((e) => {
+  const base = paginasExcavacion(datos, ciudades);
+  const conCubas = new Set(base.map((e) => e.slug));
+  return base.map((e) => {
     const slug = e.slug, n = e.nombre, d = datos[slug] || {};
+
+    // Lo propio de cada página (2026-12-01): su provincia y las localidades cercanas de
+    // ciudades.json (OpenStreetMap), solo las que tienen página de cubas.
+    const prov = e.provincia && conCubas.has(e.provincia) && e.provincia !== slug ? e.provincia : '';
+    const cercanas = (ciudades[slug]?.cercanas || []).filter((c) => conCubas.has(c.slug) && c.slug !== prov);
+    const enlacesCerca = [
+      ...(prov ? [`<li><a href="${rutaCubas(prov)}">Alquiler de cubas en la provincia de ${ciudades[prov].nombre}</a></li>`] : []),
+      ...cercanas.map((c) => `<li><a href="${rutaCubas(c.slug)}">Alquiler de cubas en ${c.nombre}</a></li>`),
+    ];
+    const seccionCerca = enlacesCerca.length
+      ? [{ h2: `Cubas cerca de ${n}`, html: `<p>Si la obra no está en ${n}, mira el alquiler de cubas en ${prov ? 'su provincia y en ' : ''}las localidades más cercanas:</p><ul>${enlacesCerca.join('')}</ul>` }]
+      : [];
+    const seccionServicios = [{
+      h2: `Otros servicios en ${n}`,
+      html: `<ul><li><a href="/${slug}/">Contenedores de escombros en ${n}</a></li><li><a href="${rutaExcavacion(slug)}">Excavaciones y movimiento de tierras en ${n}</a></li><li><a href="/contenedores-de-tierra/">Contenedores de tierra</a></li><li><a href="/sacos-para-escombros/">Sacos para escombros</a>, para poca cantidad o calles sin sitio para una cuba</li></ul>`,
+    }];
     const id = idCubas(slug);
     const conOtro = d.tambien ? `${n} (${d.tambien})` : n;
     const ayto = d.ambito === 'provincia' ? 'ayuntamiento de tu municipio' : `Ayuntamiento de ${d.ayto || n}`;
@@ -60,6 +78,8 @@ export function paginasCubas(datos, ciudades) {
           h2: `Cómo alquilar una cuba en ${n}, paso a paso`,
           html: '<ol><li><strong>Calcula cuántos residuos vas a tener</strong> y de qué tipo.</li><li><strong>Elige el tamaño</strong> y la fecha de entrega.</li><li><strong>Pide el permiso</strong> si la cuba va en la calle.</li><li><strong>Llena la cuba</strong> sin pasar del borde.</li><li><strong>Pide la retirada</strong>: el camión se la lleva y los residuos van a un gestor autorizado.</li></ol>',
         },
+        ...seccionServicios,
+        ...seccionCerca,
         { h2: `Preguntas frecuentes sobre cubas en ${n}`, faq },
         {
           h2: `Pide presupuesto de alquiler de cuba en ${n}`,

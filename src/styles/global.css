@@ -231,10 +231,6 @@ a.foto:hover { transform: translateY(-3px); }
 .pie-legales { display: flex !important; gap: 1.1rem; flex-wrap: wrap; }
 .pie-legales li { margin: 0; }
 
-/* -------- WhatsApp flotante -------- */
-.wa-flotante { position: fixed; right: 18px; bottom: 18px; width: 56px; height: 56px; background: var(--wa); border-radius: 50%; display: grid; place-items: center; box-shadow: 0 8px 22px rgba(0,0,0,.28); z-index: 80; color: #fff; }
-.wa-flotante svg { width: 30px; height: 30px; fill: #fff; }
-
 /* -------- Móvil -------- */
 @media (max-width: 860px) {
   body { font-size: 16px; }

@@ -6,6 +6,7 @@ import cambiosData from '../data/fallos-original.json';
 import { tipoFrase, nombresPropios } from '../lib/textos.mjs';
 import datosExcavacion from '../data/excavaciones-ciudades.json';
 import { paginasExcavacion } from '../lib/excavaciones.mjs';
+import { paginasCubas } from '../lib/cubas.mjs';
 import paginasNuevas from '../data/paginas-nuevas.json';
 
 // llms.txt: resumen de la web para asistentes de IA (qué es, datos clave y
@@ -58,6 +59,9 @@ ${lugares.map((p: any) => `- [${nombre(p)}](${p.url})${ciudadesData[p.slug].prov
 
 ## Excavaciones y movimiento de tierras por localidad
 ${paginasExcavacion(datosExcavacion, ciudadesData).map((e: any) => `- [${e.h1}](https://${site.dominio}${e.ruta}): ${e.descripcion}`).join('\n')}
+
+## Alquiler de cubas por localidad
+${paginasCubas(datosExcavacion, ciudadesData).map((e: any) => `- [${e.h1}](https://${site.dominio}${e.ruta}): ${e.descripcion}`).join('\n')}
 
 ## Información legal
 ${legales.map(linea).join('\n')}

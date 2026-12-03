@@ -8,6 +8,7 @@ import site from '../data/site.json';
 import ciudades from '../data/ciudades.json';
 import datosExcavacion from '../data/excavaciones-ciudades.json';
 import { paginasCubas } from '../lib/cubas.mjs';
+import principales from '../data/principales.json';
 import indexacion from "../data/indexacion.json";
 import lugares from "../data/lugares-nuevos.json";
 import { listaLugares } from "../lib/lugares.mjs";
@@ -22,6 +23,8 @@ const { p } = Astro.props as { p: any };
 const dominio = `https://${site.dominio}`;
 const url = `${dominio}${p.ruta}`;
 const indexar = indexable(p.slug, nuevos, indexacion.indexar);
+// Imagen y og:image: la de /alquiler-de-cubas/ (sin generar 272 fotos nuevas).
+const principal = (principales as Record<string, any>)['alquiler-de-cubas'] || null;
 const migas = [
   { nombre: 'Inicio', url: `${dominio}/` },
   { nombre: 'Alquiler de cubas', url: `${dominio}/alquiler-de-cubas/` },
@@ -29,7 +32,7 @@ const migas = [
 ];
 const datos = [{ '@type': 'FAQPage', mainEntity: p.faq.map((f: any) => ({ '@type': 'Question', name: f.pregunta, acceptedAnswer: { '@type': 'Answer', text: f.respuesta } })) }];
 ---
-<Base title={p.titulo} description={p.descripcion} canonical={url} migas={migas} datos={datos} indexar={indexar}>
-  <Hero titulo={p.h1} subtitulo={p.contenido.subtitulo} imagen={null} />
+<Base title={p.titulo} description={p.descripcion} canonical={url} imagen={principal?.src} migas={migas} datos={datos} indexar={indexar}>
+  <Hero titulo={p.h1} subtitulo={p.contenido.subtitulo} imagen={principal} />
   <Anadido datos={p.contenido} />
 </Base>

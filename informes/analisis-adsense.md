@@ -1,87 +1,79 @@
-# Análisis de AdSense: cómo está ahora y cómo mejorarlo
+# Análisis de AdSense: cómo está y cómo mejorarlo
 
-Fecha: 2026-12-01 · Estado: **local** (no hay commit ni subida a main). Análisis de código; **no tengo acceso a tu panel de AdSense**, así que los números reales (clics, CTR, RPM) están pendientes.
+Revisado el 2026-12-01 en el código y **en la web publicada** (navegador automático Playwright, escritorio 1366×800 y móvil Pixel 7; páginas `/`, `/alquiler-de-cubas/`, `/alquiler-de-cubas-valencia/` y `/precio/`).
+No tengo acceso a tu panel de AdSense: los ingresos, clics, CTR y RPM reales siguen pendientes.
 
-## 1. Lo que hay hoy en el código (comprobado)
+> **Corrección:** la primera versión de este informe decía que no había mensaje de consentimiento de cookies. **Era un error.** Sí lo hay: lo pone AdSense desde su panel («Privacidad y mensajes») y por eso no aparece en el código de la web. Comprobado en la web publicada (peticiones a `fundingchoicesmessages.google.com` y ventana `fc-consent` en todas las páginas).
 
-| Qué | Dónde | Estado |
-|---|---|---|
-| Script de AdSense en el `<head>` de todas las páginas | `src/layouts/Base.astro:66` | Sí, con `ca-pub-7333712322602518` (correcto según CLAUDE.md) |
-| `ads.txt` | `public/ads.txt` | Sí, con la línea correcta de tu cuenta |
-| Bloques de anuncio (`<ins class="adsbygoogle">`) en las páginas | ninguno | **No hay ninguno** |
-| Banner de cookies / consentimiento | ninguno | **No existe** (la política de cookies lo describe, pero no está montado) |
-| Bloque «Anuncie su empresa aquí» / «No hay empresa anunciada» | páginas de ciudad y servicio | Sí (ver `informes/auditoria-seo-aeo.md:115`) |
+## 1. Cómo está ahora (comprobado)
 
-**Conclusión de lo anterior:** el código solo carga el script. Los anuncios que se vean ahora mismo vienen de **«Anuncios automáticos»** configurados en tu panel de AdSense, no de nada que controle el código. Eso significa que no puedo ver ni decidir dónde aparecen; hay que mirarlo en el panel.
+| Qué | Estado |
+|---|---|
+| Script de AdSense (`ca-pub-7333712322602518`) | En todas las páginas (`src/layouts/Base.astro:66`) |
+| `ads.txt` | Publicado y correcto (responde 200) |
+| Mensaje de consentimiento (RGPD) | **Activo**, desde el panel de AdSense |
+| Anuncios automáticos | **Activos**. El código no tiene bloques propios: Google decide dónde y cuántos |
+| Huecos de anuncio en escritorio | 18 en inicio y 18 en `/alquiler-de-cubas/`; 2 en las páginas cortas |
+| Huecos de anuncio en móvil | 2 por página: uno arriba del todo y uno anclado abajo |
+| Anuncios pegados a botones (a menos de 100 px de Presupuesto, WhatsApp o Llamar) | Ninguno |
 
-## 2. Problemas, por orden de importancia
+El navegador automático no recibe anuncios (Google no los sirve a robots), así que no he podido ver **qué** anuncio sale en cada hueco, solo **dónde** los coloca.
 
-### 1. Falta el consentimiento de cookies (urgente, riesgo de cuenta)
-Si hay usuarios de España o de la UE, Google exige un mensaje de consentimiento antes de mostrar anuncios personalizados (RGPD y la normativa de cookies). Sin él:
-- Los anuncios pueden salir **sin personalizar** y pagar mucho menos.
-- Puede haber **incumplimiento de las políticas de AdSense** y riesgo de suspensión.
-- Tu propia política de cookies habla de un banner y de una página «Personalizar cookies» que no están montados.
+## 2. Problemas medidos, por importancia
 
-**Qué hacer:** activar el mensaje de consentimiento de AdSense (Privacidad y mensajes en el panel, con la opción «GDPR/UE») o montar un banner propio. Lo más simple es el de AdSense. Lo montamos en la Fase de legales.
+### 1. En móvil, lo primero que se ve es un anuncio (importante)
+Los anuncios automáticos ponen un bloque de **412 px de alto justo debajo de la cabecera**, antes del título. El título de la página (H1) empieza a 550-584 px, en una pantalla de unos 840 px: **más de media pantalla es anuncio antes de saber de qué va la página**.
 
-### 2. Anuncios automáticos sin control (y posibles anuncios donde molestan)
-Con anuncios automáticos, Google decide cuántos y dónde. En una web con botones grandes («Presupuesto», «WhatsApp», «Llámanos») puede pasar que un anuncio caiga **justo encima de un botón**. Eso provoca clics accidentales, que AdSense prohíbe y puede penalizar.
+- Al visitante le parece una web de anuncios y se va (sube la tasa de rebote).
+- Google valora mal las páginas con mucha publicidad arriba, en el posicionamiento.
+- Un anuncio que nadie busca arriba del todo suele recibir pocos clics de calidad.
 
-**Qué hacer:** desactivar los automáticos en las zonas de botones y poner bloques **manuales** en sitios concretos (ver sección 3).
+### 2. En escritorio la página se mueve al cargar (importante)
+Medida la estabilidad visual (CLS, una de las métricas de Google): **0,153** en `/alquiler-de-cubas-valencia/` y **0,11** en `/precio/`. Por encima de 0,1 Google lo considera «necesita mejorar». La causa es el anuncio automático que entra a unos 400-500 px y empuja las secciones de debajo, y la ventana de consentimiento. En inicio sale 0,017 (bien).
 
-### 3. Pocas páginas con contenido propio para sostener anuncios
-Muchas páginas de ciudad son casi iguales (solo cambia el nombre). Google valora mal las páginas finas, y los anuncios que salen en ellas pagan menos. Tu propio informe ya lo dice: «páginas muy parecidas entre sí: vigilar en Search Console» (CLAUDE.md, lugares nuevos).
+Que la página se mueva al cargar también provoca **clics por error** en los anuncios, que AdSense puede tratar como tráfico no válido.
 
-**Qué hacer:** más contenido útil y único en las páginas con tráfico (no más páginas iguales). Es lo que más sube el RPM a largo plazo.
+### 3. Demasiados huecos en las páginas largas de escritorio
+18 huecos en inicio y en `/alquiler-de-cubas/`. Muchos se quedan vacíos (Google los descarta), pero indica que la carga de anuncios está alta. Más anuncios no significa más ingresos: cada uno vale menos y el visitante se cansa antes.
 
-### 4. No sabemos qué páginas dan dinero
-Sin datos de AdSense no podemos saber qué páginas ganan y cuáles no.
+### 4. Páginas casi iguales: anuncios que pagan menos
+Las 272 páginas de alquiler de cubas por ciudad, las 272 de excavaciones y los lugares nuevos se parecen mucho entre sí. Google paga menos por anuncios en páginas con poco contenido propio. El 2026-12-01 se añadió a cada página de cubas su provincia, sus localidades cercanas y sus otros servicios, pero el texto principal sigue siendo el mismo.
 
-## 3. Mejoras propuestas (para clics y para ingresos)
+## 3. Mejoras propuestas
 
-**Importante:** no trates de «más clics» como objetivo. AdSense prohíbe pedir clics («haz clic», flechas hacia el anuncio, anuncios cerca de botones de la web) y penaliza. El objetivo sano es **más ingresos por visita** (RPM) y que el visitante encuentre lo que busca. Eso también es lo que hace que la gente vuelva.
+**Objetivo:** más ingresos por visita (RPM), no «más clics». AdSense prohíbe pedir clics y penaliza los clics por error.
 
-### Colocación (solo bloques manuales, sin tocar el contenido original)
-1. **Tras la primera sección de texto** de cada página de servicio o ciudad (lugar con más atención). Un bloque, formato rectangular.
-2. **Entre la sección de preguntas frecuentes y el pie**: un bloque. Es donde el visitante ya ha leído y está más dispuesto a seguir.
-3. **Nunca** justo debajo de la cabecera, ni a 100 px de «Presupuesto» o «WhatsApp», ni encima de los botones flotantes del móvil.
-4. **En móvil**: un solo bloque por pantalla; desactivar los anclados de borde inferior si tapan el botón de WhatsApp flotante.
-5. **En la home**: máximo 2 bloques; la home es la página con más tráfico y la que menos debe parecer un catálogo de anuncios.
+### En el panel de AdSense (lo haces tú, 10 minutos)
+1. **Anuncios → Por sitio → contenedoresescombros.com → editar.** En la vista previa de móvil, **quita el anuncio de arriba del todo** (eliminar ubicación o «área excluida» en la parte superior).
+2. En el mismo sitio, **baja la «carga de anuncios»** un punto o dos. Vigila los ingresos 2-3 semanas: suele subir el RPM.
+3. Mantén el **anuncio anclado** de móvil solo si no tapa el botón flotante de WhatsApp (compruébalo en tu móvil).
+4. **Formatos:** deja «Anuncios en la página» y «Anclados». Prueba a quitar los **viñetas** (pantalla completa entre páginas) si la gente se va tras ver la primera página.
 
-### Formatos
-- En escritorio: bloque rectangular 300×250 o 336×280 (suelen pagar bien).
-- En móvil: bloque responsive (`data-ad-format="auto"`) con el ancho de la columna.
-- Probar un **bloque en el pie de cada ficha de Otros servicios** solo si no compite con sus enlaces.
+### En la web (lo hago yo cuando me pases los códigos de bloque)
+1. **Bloques manuales con su hueco reservado** (alto mínimo fijo). Así la página no se mueve al cargar y el CLS baja de 0,1.
+2. Ubicaciones, siempre lejos de los botones:
+   - Tras la primera sección de texto (no antes del título).
+   - Entre las preguntas frecuentes y el pie.
+   - Máximo 2 en inicio.
+3. Con los bloques manuales puestos, desactivar los automáticos **en la parte de arriba** (o del todo) para que no se dupliquen.
 
-### Contenido que sube el valor del anuncio
-- Las páginas con tráfico (ver sección 4) reciben más intención comercial: añade a esas páginas **preguntas y respuestas concretas** (precio orientativo, plazos, qué tamaño elegir) que ya están en `src/data/contenido-nuevo.json`.
-- Excavaciones y contenedores de tierra: son las búsquedas con más valor (375 apariciones en Search Console para tierra). Empezar por ahí.
+### Medir
+- **Crear GA4** (sigue vacío en `src/data/site.json`). Sin él no se ve el rebote ni qué páginas retienen.
+- Cambiar **una cosa cada vez** y esperar 2-3 semanas.
 
-### Medir antes de cambiar
-- Activar **GA4** (sigue pendiente en `site.json`, `ga4: ""`). Sin esto no se puede ver qué pasa.
-- Cambiar **una cosa cada vez** (por ejemplo, quitar los automáticos en la home y medir 2-4 semanas).
-
-## 4. Datos que necesito de ti (del panel de AdSense)
-
-Para afinar de verdad, haz una exportación de **Informes → Páginas** y **Informes → Unidades de anuncio** (últimos 3 meses) y pásamelas o pega los datos:
-
-1. ¿Qué páginas ganan más (ingresos, clics, RPM)?
-2. CTR y RPM por **dispositivo** (móvil / escritorio).
-3. ¿Qué formatos aparecen? (¿anuncios automáticos, anclados, de página completa?)
-4. ¿Estás activo el mensaje de consentimiento en AdSense?
-5. ¿Hay alguna advertencia de políticas o de tráfico no válido en el panel?
-
-Con esos datos te digo qué páginas son prioritarias y cuántos bloques merece la pena poner.
+## 4. Datos que me ayudarían (del panel de AdSense, últimos 3 meses)
+1. **Informes → Páginas**: ingresos, clics y RPM por página.
+2. **Informes → Plataformas**: móvil frente a escritorio.
+3. **Informes → Formatos de anuncio**: en página, anclados, viñetas.
+4. Si hay avisos de **políticas** o de **tráfico no válido**.
 
 ## 5. Plan en orden
 
-| # | Acción | Quién | Riesgo |
+| # | Acción | Quién | Por qué |
 |---|---|---|---|
-| 1 | Activar consentimiento RGPD en AdSense | Yama (panel) | Alto si no se hace |
-| 2 | Pasar las exportaciones de AdSense (sección 4) | Yama | — |
-| 3 | Revisar en el panel si los automáticos caen sobre botones | Yama, con capturas | Medio |
-| 4 | Poner 2-3 bloques manuales en las páginas con más ingresos | Claude | Bajo |
-| 5 | Activar GA4 | Yama (crear cuenta) | Bajo |
-| 6 | Ampliar contenido de las páginas con tráfico | Claude | Bajo |
-
-Nada de esto está subido a main. Para publicar cambios de anuncios, Netlify los sirve al subir, así que hay que confirmarlo antes (regla D2 de CLAUDE.md).
+| 1 | Quitar el anuncio de arriba del todo en móvil | Yama (panel) | El título queda a media pantalla |
+| 2 | Pasar los códigos de bloque | Yama | Para reservar hueco y quitar el movimiento al cargar |
+| 3 | Colocar 2-3 bloques manuales con hueco reservado | Claude | CLS por debajo de 0,1 |
+| 4 | Bajar la carga de anuncios automáticos | Yama (panel) | 18 huecos en páginas largas |
+| 5 | Crear GA4 | Yama | Medir rebote y páginas |
+| 6 | Revisar ingresos por página con la exportación | Yama + Claude | Decidir dónde poner más o menos |
